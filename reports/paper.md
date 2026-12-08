@@ -1,6 +1,6 @@
 # Correctness-gated mathematical theory building
 
-Libor “Burny” Burian · 2026-11-26
+Libor “Burny” Burian · 2026-12-08
 
 ## Abstract
 
