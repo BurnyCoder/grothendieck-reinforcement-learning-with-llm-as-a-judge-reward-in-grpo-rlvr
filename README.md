@@ -246,7 +246,7 @@ These are the first 12 task IDs of the locked primary-test archive in sorted ord
 | test_fresh-0e792756fdcda3c2c3bf | polynomial_multiplication | test_fresh | `12*x**4 + 17*x**3 - 40*x**2` | `12x^4 - 18x^3 - 15x^2` ✗ invalid format | `12x^4 + 17x^3 - 40x^2` ✗ invalid format |
 | test_fresh-0eb3569f8fa9963a3971 | polynomial_multiplication | test_fresh | `-8*x**3 - 12*x**2 - 8*x - 12` | `-8x^3 - 12x^2 - 8x - 12` ✗ invalid format | ✗ invalid format |
 
-Ordinary prompt: 7/12 verifier-correct; rising-sea prompt: 7/12. These displayed rows illustrate the outputs; the paired estimate above uses every scored problem.
+Ordinary prompt: 7/12 verifier-correct; rising-sea prompt: 7/12. These displayed rows illustrate the outputs; the paired estimate above uses every scored problem. Every saved prompt and response is in [`generations/` of the Hugging Face dataset](https://huggingface.co/datasets/BurnyCoder/grothendieck-rlvr/tree/c691b4eb6a83ca732a71d65cccda9e2fe8074937/generations) (revision `c691b4eb6a83`) and in the [explorer's output view](https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/#examples).
 
 <details>
 <summary>Complete prompts and responses for the first displayed problem, <code>test_fresh-00c791a454b02b37ec40</code></summary>
@@ -537,6 +537,7 @@ unqualified-judge track is exploratory; exact settings are in
 | Correctness gate | No bonus unless the final answer is right | The multiplicative C in R = C × (1 + 0.5T): incorrect or malformed answers earn zero whatever T is. |
 | Rising sea | Solving a problem by building theory until the problem dissolves | Grothendieck's metaphor for structural generalization, as discussed by [McLarty](https://ncatlab.org/nlab/files/McLartyRisingSea.pdf). |
 | Frozen model | A model whose weights never change | Parameters fixed; used only for inference (judges, evaluator, transfer recipient). |
+| llama.cpp | The program that runs the frozen judges on this machine | A C/C++ inference engine; its `llama-server` exposes a local HTTP API. This project pins release [b12359](https://github.com/ggml-org/llama.cpp/releases/tag/b12359) ([lock](configs/llama-binaries.lock.json)). |
 | GGUF, Q4_K_M | A compressed model file | llama.cpp's model file format; Q4_K_M is a mixed "k-quant" preset that stores most weights in about 4 bits ([llama.cpp](https://github.com/ggml-org/llama.cpp)). |
 | KL penalty | A brake that keeps the model close to where it started | A penalty on the KL divergence between the trained policy and its reference policy, weighted by β ([TRL GRPO](https://huggingface.co/docs/trl/grpo_trainer)). |
 | OOD | Problems unlike the training ones | Out-of-distribution relative to the project's training families; absence from model pretraining is not claimed. |
@@ -768,7 +769,9 @@ publications live in the repository.
 | `dashboard` | Run metrics and judge progress | Serves live training metrics | [local page](http://127.0.0.1:8765) |
 
 Judge requests, responses and failures stream to timestamped logs in `$GROTH_ROOT/logs/`
-and each run's `events.jsonl`.
+and each run's `events.jsonl`. The remaining CLI phases (`calibrate`, `benchmark-judge`,
+`memory-probe`, `score-saved-correctness` and `reproduce-scientific-audit`) are development,
+qualification and audit tools; the [runbook](docs/runbook.md) documents them.
 
 ## Install and run
 
@@ -905,11 +908,11 @@ rebuilds the scored baseline answers and publications on CPU from the public inp
 | [Python](https://www.python.org/) 3.12 and [uv](https://docs.astral.sh/uv/) | Runtime and locked dependency management (`uv.lock`) |
 | [PyTorch](https://pytorch.org/), [Transformers](https://huggingface.co/docs/transformers), [PEFT](https://huggingface.co/docs/peft) | Policy model and LoRA adapters |
 | [Unsloth](https://unsloth.ai/docs/models/qwen3.5/fine-tune) and [TRL](https://huggingface.co/docs/trl/grpo_trainer) | Qwen3.5 loading and Dr. GRPO training |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Local servers for the frozen GGUF judges |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) (pinned release [b12359](https://github.com/ggml-org/llama.cpp/releases/tag/b12359)) | Local servers for the frozen GGUF judges |
 | [Reasoning Gym](https://github.com/open-thought/reasoning-gym) | Pinned task generators |
 | [Math-Verify](https://github.com/huggingface/Math-Verify) and [SymPy](https://www.sympy.org/) | Final-answer verification |
 | [Pydantic](https://docs.pydantic.dev/) | Typed task, verification and assessment records |
-| [Matplotlib](https://matplotlib.org/), [Pillow](https://python-pillow.org/), [ReportLab](https://www.reportlab.com/) | Figures, animated GIF and PDF paper |
+| [Matplotlib](https://matplotlib.org/), [Pillow](https://python-pillow.org/) (installed with Matplotlib), [ReportLab](https://www.reportlab.com/) | Figures, animated GIF and PDF paper |
 | [Hugging Face Hub](https://huggingface.co/docs/huggingface_hub) | Model downloads and the published dataset and collection |
 | [GitHub Pages](https://pages.github.com/) | Interactive explorer |
 | [pytest](https://docs.pytest.org/) | Test suite |

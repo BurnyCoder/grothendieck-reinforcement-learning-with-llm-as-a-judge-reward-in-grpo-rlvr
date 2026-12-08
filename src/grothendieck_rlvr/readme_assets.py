@@ -18,6 +18,8 @@ from .schema import Assessment, Task
 from .verify import verify_answer
 
 REPOSITORY = "github.com/BurnyCoder/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr"
+DATASET = "https://huggingface.co/datasets/BurnyCoder/grothendieck-rlvr"
+EXPLORER = "https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/"
 EXAMPLE_SOURCE = "reports/development/exploratory-single-pilot-step1.jsonl"
 WALKTHROUGH_CAVEAT = ("Development pilot of the postponed larger-policy setup · pilot updates discarded · "
                       "not a trained-versus-baseline comparison")
@@ -48,8 +50,17 @@ def reference_tasks() -> dict[str, dict]:
             for task in read_json(PROJECT / f"data/{split}.json")}
 
 
+def dataset_revision() -> str:
+    """The public raw-input revision the clean reproduction replayed; the live branch if no receipt exists."""
+    receipt = PROJECT / "results/scientific-audit/reproduction.json"
+    return read_json(receipt)["raw_dataset_revision"] if receipt.is_file() else "main"
+
+
 def cell(text) -> str:
-    """Keep a value inside one Markdown table cell (GFM escapes pipes as `\\|`)."""
+    """Keep a value inside one Markdown table cell (GFM escapes pipes as `\\|`).
+
+    Source: GFM tables extension, https://github.github.com/gfm/#tables-extension-
+    """
     return str(text).replace("|", "\\|").replace("`", "'").replace("\n", " ")
 
 
@@ -61,7 +72,11 @@ def verdict_cell(verification: dict) -> str:
 
 
 def fenced(text: str, language: str = "text") -> str:
-    """A code fence longer than any backtick run inside the text cannot be closed early."""
+    """A code fence longer than any backtick run inside the text cannot be closed early.
+
+    Source: GFM fenced code blocks ("the closing code fence must be at least as long as the
+    opening fence"), https://github.github.com/gfm/#fenced-code-blocks
+    """
     longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
     fence = "`" * max(3, longest + 1)
     return f"{fence}{language}\n{text}\n{fence}"
@@ -74,13 +89,15 @@ def prompt_text(prompt) -> str:
     return str(prompt)
 
 
-def readme_examples(snapshot, references: dict[str, dict]) -> str:
+def readme_examples(snapshot, references: dict[str, dict], revision: str = "main") -> str:
     """Saved baseline outputs beside the locked answers, in fixed task-ID order.
 
     Local: rows are the task IDs saved for both prompts, sorted; the first problem's
-    complete prompts and responses follow in a collapsed block. Global: the snapshot
-    keeps the first locked IDs of each archive (`audit_publication.baseline_examples`),
-    the same display rule as the explorer, so no row is selected by its outcome.
+    complete prompts and responses follow in a collapsed `<details>` block (GitHub docs:
+    https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections).
+    Global: the snapshot keeps the first locked IDs of each archive
+    (`audit_publication.baseline_examples`), the same display rule as the explorer, so no
+    row is selected by its outcome; every other record is linked at the dataset `revision`.
     """
     arms = {arm: {r["task_id"]: r for r in snapshot.get("examples", {}).get(EXPLORATORY_PREFIX + arm, [])}
             for arm in ARM_LABELS}
@@ -110,7 +127,9 @@ def readme_examples(snapshot, references: dict[str, dict]) -> str:
         markdown_table(rows),
         f"Ordinary prompt: {correct['ordinary']}/{len(ids)} verifier-correct; "
         f"rising-sea prompt: {correct['prompted']}/{len(ids)}. These displayed rows illustrate the "
-        "outputs; the paired estimate above uses every scored problem.",
+        "outputs; the paired estimate above uses every scored problem. Every saved prompt and response is "
+        f"in [`generations/` of the Hugging Face dataset]({DATASET}/tree/{revision}/generations) "
+        f"(revision `{revision[:12]}`) and in the [explorer's output view]({EXPLORER}#examples).",
         "\n\n".join(details) + "\n\n</details>"])
 
 
@@ -172,7 +191,10 @@ def setup_facts(snapshot) -> list[str]:
 
 
 def pyplot():
-    """Headless rendering: the Agg backend writes files without a display."""
+    """Headless rendering: the Agg backend writes files without a display.
+
+    Source: Matplotlib backends guide, https://matplotlib.org/stable/users/explain/figure/backends.html
+    """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -185,6 +207,9 @@ def text_block(fig, x, y, width, lines, size, color=INK, weight="normal", gap=.5
     Local: the wrap width converts the column width to characters at roughly 0.52 em (0.66 em monospace)
     per character; the line height is 1.35 × font size. Global: the summary image and
     the poster share this layout rule instead of hand-positioning every sentence.
+    Sources: `textwrap.fill` (https://docs.python.org/3/library/textwrap.html), `Figure.text`
+    (https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.text.html); `parse_math=False`
+    keeps `$` literal (https://matplotlib.org/stable/api/text_api.html#matplotlib.text.Text.set_parse_math).
     """
     width_in, height_in = fig.get_size_inches()
     chars = max(20, int(width * width_in * 72 / (size * (.66 if family == "monospace" else .52))))
@@ -212,7 +237,12 @@ def findings_block(fig, x, y, width, snapshot, size):
 
 
 def image(fig, x, y, width, path: Path, caption: str, size):
-    """Embed a published figure at its own aspect ratio; a missing file becomes a labeled gap."""
+    """Embed a published figure at its own aspect ratio; a missing file becomes a labeled gap.
+
+    Sources: `pyplot.imread` (https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.imread.html),
+    `Figure.add_axes` (https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.add_axes.html),
+    `Axes.imshow` (https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.imshow.html).
+    """
     plt = pyplot()
     width_in, height_in = fig.get_size_inches()
     if not path.is_file():
@@ -226,7 +256,12 @@ def image(fig, x, y, width, path: Path, caption: str, size):
 
 
 def summary_figure(snapshot, destination: Path) -> None:
-    """One 16:9 image for an X/Twitter post: question, method and recorded findings."""
+    """One 16:9 image for an X/Twitter post: question, method and recorded findings.
+
+    Method boxes are figure-coordinate `Rectangle` patches added with `Figure.add_artist`
+    (https://matplotlib.org/stable/api/_as_gen/matplotlib.patches.Rectangle.html,
+    https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.add_artist.html).
+    """
     plt = pyplot()
     fig = plt.figure(figsize=(16, 9), facecolor="white")
     fig.text(.03, .955, "Rewarding justified theory building in small-model math RL", fontsize=26,
@@ -362,7 +397,12 @@ def walkthrough_frames(snapshot) -> list[tuple[str, str]]:
 
 
 def walkthrough_gif(snapshot, destination: Path) -> None:
-    """An animated GIF with one frame per step (PillowWriter: matplotlib.animation.PillowWriter)."""
+    """An animated GIF with one frame per step.
+
+    Sources: `PillowWriter` (https://matplotlib.org/stable/api/_as_gen/matplotlib.animation.PillowWriter.html);
+    `saving` and `grab_frame` follow the movie-writer protocol
+    (https://matplotlib.org/stable/api/_as_gen/matplotlib.animation.AbstractMovieWriter.html).
+    """
     plt = pyplot()
     from matplotlib.animation import PillowWriter
     frames = walkthrough_frames(snapshot)

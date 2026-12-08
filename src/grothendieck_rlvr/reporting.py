@@ -944,12 +944,13 @@ def report() -> dict:
             "Interpretation: descriptive results; consult the consolidated paired analysis before claiming improvement.\n",
             encoding="utf-8")
     # README-only figures embed the PNGs written above, so they are rendered last.
-    from .readme_assets import readme_examples, reference_tasks, replace_block, write_readme_assets
+    from .readme_assets import (dataset_revision, readme_examples, reference_tasks, replace_block,
+                                write_readme_assets)
     write_readme_assets(snapshot, PROJECT / "site/figures")
     readme = PROJECT / "README.md"
     content = readme.read_text(encoding="utf-8")
     content = replace_block(content, "RESULTS", readme_results(snapshot), heading="Recorded evaluation results")
-    content = replace_block(content, "EXAMPLES", readme_examples(snapshot, reference_tasks()),
+    content = replace_block(content, "EXAMPLES", readme_examples(snapshot, reference_tasks(), dataset_revision()),
                             heading="Saved baseline outputs")
     readme.write_text(content, encoding="utf-8")
     update_audit_documents(snapshot)
