@@ -42,8 +42,11 @@ def test_readme_examples_use_locked_order_and_reference_answers():
         EXPLORATORY_PREFIX + "prompted": [record("a", "invalid_format", None), record("b", "correct", "6")]}}
     references = {"a": {"answer": "2", "family": "gcd", "split": "test_fresh", "problem": "Solve a"},
                   "b": {"answer": "6", "family": "lcm", "split": "test_fresh", "problem": "Solve b"}}
-    text = readme_assets.readme_examples(snapshot, references)
+    text = readme_assets.readme_examples(snapshot, references, revision="abc123")
     assert text.index("| a |") < text.index("| b |")
+    # Rows not displayed stay reachable: the full records are linked at the pinned dataset revision.
+    assert f"]({readme_assets.DATASET}/tree/abc123/generations)" in text
+    assert f"]({readme_assets.EXPLORER}#examples)" in text
     assert "| a | gcd | test_fresh | `2` | `2` ✓ | ✗ invalid format |" in text
     assert "| b | lcm | test_fresh | `6` | `7` ✗ incorrect | `6` ✓ |" in text
     assert "Ordinary prompt: 1/2 verifier-correct; rising-sea prompt: 1/2." in text
@@ -101,6 +104,27 @@ def test_walkthrough_reward_is_computed_by_the_training_reward():
     assert f"R = {reward:.4f}" in frames[-1][1]
     assert "accepted" in frames[2][1]
     assert all("not a trained-versus-baseline comparison" in readme_assets.WALKTHROUGH_CAVEAT for _ in frames)
+
+
+def test_summary_image_draws_the_recorded_findings(tmp_path, monkeypatch):
+    """Every finding string and model name drawn on the summary image comes from the snapshot.
+
+    `Figure.text` is wrapped to record what is drawn; wrapping inserts line breaks, so the
+    comparison ignores whitespace.
+    """
+    from matplotlib.figure import Figure
+    drawn, original = [], Figure.text
+    def record(self, x, y, s, *args, **kwargs):
+        drawn.append(s)
+        return original(self, x, y, s, *args, **kwargs)
+    monkeypatch.setattr(Figure, "text", record)
+    snapshot = published_snapshot()
+    readme_assets.summary_figure(snapshot, tmp_path)
+    text = "".join("".join(drawn).split())
+    for kind, finding in readme_assets.key_findings(snapshot):
+        assert kind.upper().replace(" ", "") in text and "".join(finding.split()) in text
+    for role in ("policy", "training_judge", "evaluation_judge"):
+        assert readme_assets.model_name(snapshot["models"][role]).replace(" ", "") in text
 
 
 def test_assets_are_written_as_images(tmp_path):
