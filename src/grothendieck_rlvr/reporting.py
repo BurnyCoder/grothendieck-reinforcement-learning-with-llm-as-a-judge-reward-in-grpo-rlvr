@@ -13,7 +13,8 @@ from .budget import training_budget, budget_markdown
 from .experiments import EXPLORATORY_ID, EXPLORATORY_PREFIX, experiment_profile
 from .io import PROJECT, atomic_json, digest, read_json, read_jsonl, root
 from .runtime_reports import GROWTH_KIND, growth_text, write_runtime_reports
-from .audit_publication import audit_snapshot, baseline_examples, baseline_text, update_audit_documents
+from .audit_publication import (audit_snapshot, baseline_examples, baseline_text, stratum_rows,
+                                update_audit_documents)
 
 ARMS = ["ordinary", "prompted", "correctness-seed42", "theory-seed42",
         "correctness-seed43", "theory-seed43", "correctness-seed44", "theory-seed44",
@@ -280,7 +281,11 @@ def readme_results(snapshot) -> str:
     for arm in ARMS:
         saved = available.get(EXPLORATORY_PREFIX + arm, [arm, *["Pending"] * 4])
         rows.append([arm, *saved[1:]])
-    return markdown_table(rows) + "\n\n" + baseline_text(snapshot) + "\n\n" + generation_text(snapshot)
+    # The per-stratum table puts the two prompts side by side within each locked test stratum.
+    strata = ("\n\n" + markdown_table(stratum_rows(snapshot))
+              if snapshot.get("cpu_baseline", {}).get("status") == "complete" else "")
+    return (markdown_table(rows) + strata + "\n\n" + baseline_text(snapshot) + "\n\n" +
+            generation_text(snapshot))
 
 
 def readme_example(snapshot):
@@ -290,6 +295,13 @@ def readme_example(snapshot):
         if record["artifact"] == artifact and record["assessments"]:
             return record["assessments"][0]
     return None
+
+
+def display_excerpt(response: str) -> str:
+    """Keep the opening and the final three paragraphs; label the omission explicitly."""
+    paragraphs = response.split("\n\n")
+    return response if len(paragraphs) <= 4 else (
+        paragraphs[0] + "\n\n[Middle omitted for display]\n\n" + "\n\n".join(paragraphs[-3:]))
 
 
 def example_figure(snapshot, destination: Path) -> None:
@@ -302,11 +314,8 @@ def example_figure(snapshot, destination: Path) -> None:
     if example is None:
         axes[0].text(0, .9, "No archived development example available.", va="top")
     else:
-        response = example["candidate_response"]
-        paragraphs = response.split("\n\n")
-        excerpt = response if len(paragraphs) <= 4 else (
-            paragraphs[0] + "\n\n[Middle omitted for display]\n\n" + "\n\n".join(paragraphs[-3:]))
-        wrapped = "\n".join(textwrap.fill(line, width=61) for line in excerpt.splitlines())
+        wrapped = "\n".join(textwrap.fill(line, width=61)
+                            for line in display_excerpt(example["candidate_response"]).splitlines())
         axes[0].text(0, 1, "POLICY RESPONSE · DISPLAY EXCERPT", weight="bold", va="top")
         axes[0].text(0, .94, textwrap.fill(example["problem"], width=61) + "\n\n" + wrapped,
                      va="top", fontsize=9, parse_math=False, linespacing=1.3)
@@ -482,23 +491,30 @@ def figures(snapshot, destination: Path) -> None:
     fig.tight_layout()
     fig.savefig(destination / "evaluation.png", dpi=160)
     plt.close(fig)
-    fig, axes = plt.subplots(2, 2, figsize=(10, 6))
-    for axis, key, label in zip(axes.flat, ("accuracy", "theory", "loss", "kl"),
-                                 ("Training correctness", "Training-judge theory", "Training loss", "KL"), strict=True):
+    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    # Reward batches log correctness/theory; optimizer steps log loss/KL. Each panel names its own unit.
+    panels = (("accuracy", "Training correctness (batch mean)", "Reward batch"),
+              ("theory", "Training-judge theory (batch mean)", "Reward batch"),
+              ("loss", "Training loss", "Optimizer step"), ("kl", "KL to the reference policy", "Optimizer step"))
+    colors = dict(zip(snapshot["training"], plt.rcParams["axes.prop_cycle"].by_key()["color"] * 4))
+    for axis, (key, label, unit) in zip(axes.flat, panels, strict=True):
         for name, events in snapshot["training"].items():
             points = [(e.get("step", e.get("reward_call")), e.get(key, e.get("metrics", {}).get(key))) for e in events]
             points = [(x, y) for x, y in points if x is not None and y is not None]
             if points:
-                axis.plot([x for x, _ in points], [y for _, y in points], label=name)
+                axis.plot([x for x, _ in points], [y for _, y in points], label=name, color=colors[name],
+                          marker="o", markersize=2.5)
         axis.set_title(label)
-        axis.set_xlabel("Optimizer step (loss/KL) or reward batch (correctness/theory)")
+        axis.set_xlabel(unit)
         if key in ("accuracy", "theory"):
             axis.set_ylim(0, 1)
-        if axis.lines:
-            axis.legend(fontsize=7)
-        else:
+        if not axis.lines:
             axis.text(.5, .5, "No recorded data", ha="center", transform=axis.transAxes)
-    fig.tight_layout()
+    # One shared legend below the panels cannot cover any curve.
+    handles = {line.get_label(): line for axis in axes.flat for line in axis.lines}
+    if handles:
+        fig.legend(handles.values(), handles.keys(), loc="lower center", ncol=2, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, .12 if handles else 0, 1, 1))
     fig.savefig(destination / "training.png", dpi=160)
     plt.close(fig)
     example_figure(snapshot, destination)
@@ -927,13 +943,14 @@ def report() -> dict:
             "```json\n" + json.dumps(metrics, indent=2) + "\n```\n\n"
             "Interpretation: descriptive results; consult the consolidated paired analysis before claiming improvement.\n",
             encoding="utf-8")
+    # README-only figures embed the PNGs written above, so they are rendered last.
+    from .readme_assets import readme_examples, reference_tasks, replace_block, write_readme_assets
+    write_readme_assets(snapshot, PROJECT / "site/figures")
     readme = PROJECT / "README.md"
     content = readme.read_text(encoding="utf-8")
-    start, end = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
-    if start in content:
-        content = content.split(start)[0] + start + "\n\n" + readme_results(snapshot) + "\n\n" + end + content.split(end)[1]
-    else:
-        content += "\n## Recorded evaluation results\n\n" + start + "\n\n" + readme_results(snapshot) + "\n\n" + end + "\n"
+    content = replace_block(content, "RESULTS", readme_results(snapshot), heading="Recorded evaluation results")
+    content = replace_block(content, "EXAMPLES", readme_examples(snapshot, reference_tasks()),
+                            heading="Saved baseline outputs")
     readme.write_text(content, encoding="utf-8")
     update_audit_documents(snapshot)
     write_paper(snapshot, rows, PROJECT / "reports/paper.pdf")

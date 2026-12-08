@@ -50,6 +50,21 @@ def baseline_plot(ax, data):
     ax.set_title("Which prompts produced a verifier-correct final answer?")
 
 
+def stratum_rows(snapshot):
+    """One side-by-side table per locked stratum, shared by the review and README.
+
+    Local: each row is `split, ordinary correct/total, prompted correct/total` from the
+    paired CPU records. Global: the README and the dated audit print the same rows, so
+    the two publications cannot disagree about per-stratum counts.
+    """
+    arms = snapshot["cpu_baseline"]["arms"]
+    rows = [["Locked stratum", "Ordinary correct / total", "Prompted correct / total"]]
+    for split, ordinary in arms["ordinary"]["split"].items():
+        prompted = arms["prompted"]["split"][split]
+        rows.append([split, f"{ordinary['correct']}/{ordinary['n']}", f"{prompted['correct']}/{prompted['n']}"])
+    return rows
+
+
 def baseline_examples(storage):
     """Use the first twelve locked IDs in each archive, the same display rule as judged runs."""
     from .experiments import EXPLORATORY_PREFIX
@@ -109,12 +124,7 @@ def write_review(snapshot):
               f"[Scoring protocol](../amendments/2026-11-26-cpu-baseline-audit.md) · "
               f"[Paired and per-family results]({link}baseline-summary.json) · [Ordinary records]({link}ordinary.json) "
               f"· [Prompted records]({link}prompted.json) · [Raw generation receipts](../generation/README.md)"]
-    d = snapshot["cpu_baseline"]
-    table = [["Locked stratum", "Ordinary correct / total", "Prompted correct / total"]]
-    for split, ordinary in d["arms"]["ordinary"]["split"].items():
-        prompted = d["arms"]["prompted"]["split"][split]
-        table.append([split, f"{ordinary['correct']}/{ordinary['n']}", f"{prompted['correct']}/{prompted['n']}"])
-    report += [markdown_table(table), "The protocol was publicly merged after the responses existed and before "
+    report += [markdown_table(stratum_rows(snapshot)), "The protocol was publicly merged after the responses existed and before "
                "scoring. Exposure of this holdout now matters for subsequent adaptive choices. An initial run "
                "under system Python lacked symbolic dependencies, recorded infrastructure failures and withheld "
                "the paired estimate. The frozen verifier in the locked environment resolved the answers. Its "
