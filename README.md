@@ -6,60 +6,548 @@ and transfer to new problems. An external verifier checks the final answer; a fr
 the explanation; GRPO updates a Qwen3.5-0.8B policy. A separate frozen Qwen3.5-4B judge and
 tests of transfer to new problems assess the resulting behavior.
 
-The motivation is [Grothendieck's rising-sea philosophy, discussed by Colin
+[Interactive explorer](https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/)
+· [Paper](reports/paper.pdf)
+· [Experiment summary](reports/experiments.md)
+· [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/grothendieck-rlvr-6afa2f0ab898f347b91b71e8)
+· [Full runbook](docs/runbook.md)
+
+## At a glance
+
+**Motivation.** [Grothendieck's rising-sea philosophy, discussed by Colin
 McLarty](https://ncatlab.org/nlab/files/McLartyRisingSea.pdf): develop definitions,
 structures and general principles until the particular problem becomes a natural
-consequence. The project combines [rubric rewards](https://arxiv.org/html/2507.17746v1),
-[Dr. GRPO](https://arxiv.org/html/2503.20783v2), verifiable mathematics and
-reference-relative novelty in a reusable experimental pipeline. Its contribution
-is that environment and research protocol; a new optimizer or a demonstrated
-latent-space mechanism is not claimed.
-
+consequence. The question is whether reinforcement learning can reward that kind of
+explanation without rewarding wrong answers, length or prestigious terminology.
 The [supplied rising-sea quotations and video commentary](docs/rising-sea-quotations.md)
 are preserved with separate attributions and source-check notes.
 See also Libor “Burny” Burian's [background article on AI mathematics and Artificial
 Grothendieck Intelligence](https://burnyverse.com/Articles/Explosion+of+AI+generated+mathematics+with+counterexamples+to+conjectures+and+the+future+of+AI+mathematics+with+Artificial+Grothendieck+Intelligence)
 and the [supplied AGrI quotation](docs/rising-sea-quotations.md#artificial-grothendieck-intelligence-agri).
 
-**Evidence so far:**
+**Methodology and methods.**
 
-- **Current priority:** the [smaller GPU experiment](reports/amendments/2026-11-16-small-qwen-gpu.md)
-  uses a 0.8B policy and quantized 2B training judge on GPU. The 4B evaluator runs
-  separately. The previous CPU-judge setup is postponed, with its records retained.
-- **Previous execution success:** the repaired [larger-policy pilot](reports/experiments/exploratory-single-pilot.md)
-  saved, resumed and updated adapter weights. Pilot updates are discarded.
-- **Negative result:** [two-call](reports/experiments/qwen-v8-two-stage-learnings.md)
-  and [specialist](reports/experiments/qwen-v8-specialist-learnings.md) judging failed
-  development calibration; false objections removed bonuses from valid mathematics.
-- **Current execution check:** the [small-policy maximum-length backward probe](reports/development/feasibility-small-gpu-memory.json)
-  passed with all policy parameters on CUDA and the training judge loaded.
-- **Preserved execution failure:** the [initial small-GPU pilot](reports/experiments/exploratory-small-gpu-v1-failure.md)
-  stopped on repetitive, truncated judge JSON before an optimizer update. The
-  [bounded-format repair](reports/amendments/2026-11-16-compact-gpu-judge.md) was published before a fresh pilot.
-- **Current execution success:** the [compact GPU pilot](reports/experiments/exploratory-small-gpu-v2-pilot.md)
-  saved, resumed and changed adapter weights. Its resumed batch earned no task
-  reward; these checks establish recovery, not learning. Pilot updates are excluded
-  from every comparative initialization.
-- The [independent scientific audit](reports/reviews/2026-11-26-scientific-audit.md) compares ordinary and rising-sea prompts on the same saved primary problems. The [paired results](results/scientific-audit/baseline-summary.json) report verified final answers and answer-form sensitivity.
-- **Long-run runtime issue:** the [first comparative training attempt](reports/experiments/exploratory-small-gpu-v2-memory-growth.md)
-  accumulated reserved CUDA memory and slowed down. It stopped at a complete checkpoint.
-  A [separate cache-release development diagnostic](reports/amendments/2026-11-16-cuda-cache-diagnostic.md)
-  produced partial update records and stopped before the registered save/resume test.
-- The trained reward comparison (H1) and frozen-recipient note transfer (H2) both lack outcomes.
+- **Tasks:** locked [Reasoning Gym](https://github.com/open-thought/reasoning-gym) and project
+  generators, with separate training, development, held-out, out-of-distribution (OOD) and transfer splits.
+- **Correctness:** one `<final>` answer is checked by task-specific code and bounded
+  [Math-Verify](https://github.com/huggingface/Math-Verify): reinforcement learning with
+  verifiable rewards (RLVR), as named by [Tülu 3](https://arxiv.org/abs/2411.15124).
+- **Theory:** only for verified-correct answers, a frozen local Qwen judge
+  ([LLM-as-a-judge](https://arxiv.org/abs/2306.05685)) scores a six-criterion
+  [rubric reward](https://arxiv.org/html/2507.17746v1) and cites evidence passages.
+  Novelty is judged relative to fixed conventional reference approaches.
+- **Optimization:** the reward **R = C × (1 + 0.5T)** drives [GRPO](https://arxiv.org/abs/2402.03300)
+  with the [Dr. GRPO](https://arxiv.org/html/2503.20783v2) loss in
+  [TRL](https://huggingface.co/docs/trl/grpo_trainer), run through
+  [Unsloth](https://unsloth.ai/docs/models/qwen3.5/fine-tune) on
+  [LoRA](https://arxiv.org/abs/2106.09685) adapters.
+- **Evaluation:** a separate frozen evaluator scores held-out problems, an additional OOD suite
+  and frozen-recipient note transfer, with paired, stratified bootstrap intervals fixed in the
+  [preregistration](reports/preregistration.md).
 
-![Paired final-answer outcomes for the two prompts on the registered primary problems](site/figures/evaluation.png)
+**Novelty.** The project combines [rubric rewards](https://arxiv.org/html/2507.17746v1),
+[Dr. GRPO](https://arxiv.org/html/2503.20783v2), verifiable mathematics and
+reference-relative novelty in a reusable experimental pipeline. Its contribution
+is that environment and research protocol; a new optimizer or a demonstrated
+latent-space mechanism is not claimed. [FERMAT](https://arxiv.org/abs/2511.14778)
+studies symbolic theory formation; this study instead scores natural-language
+explanations, multiplies the theory bonus by verified correctness and credits novelty
+only with cited evidence beyond a fixed conventional reference
+([paper](reports/paper.md), [state-of-the-art review](reports/state-of-the-art-review.md)).
 
-The implementation uses Python, uv, PyTorch, Unsloth, TRL, Reasoning Gym,
-Math-Verify, SymPy and local llama.cpp servers. It includes resumable training,
-locked manifests, complete response logs, generated reports and a live dashboard.
+**Highlights so far.** Each item links to its preserved record.
+
+- ✅ **What works (execution, not learning).**
+  - The [compact GPU pilot](reports/experiments/exploratory-small-gpu-v2-pilot.md)
+    saved, resumed and changed adapter weights. Its resumed batch earned no task
+    reward; these checks establish recovery, not learning. Pilot updates are excluded
+    from every comparative initialization.
+  - The [small-policy maximum-length backward probe](reports/development/feasibility-small-gpu-memory.json)
+    passed with all policy parameters on CUDA and the training judge loaded.
+  - The repaired [larger-policy pilot](reports/experiments/exploratory-single-pilot.md)
+    saved, resumed and updated adapter weights. Pilot updates are discarded.
+- ➖ **No reliable difference.** The [independent scientific audit](reports/reviews/2026-11-26-scientific-audit.md)
+  compares ordinary and rising-sea prompts on the same saved primary problems. The
+  rising-sea prompt produced fewer verified answers, but the paired 95% interval
+  includes zero ([paired results](results/scientific-audit/baseline-summary.json);
+  numbers in [Results](#results)). The paired results report verified final answers
+  and answer-form sensitivity.
+- ❌ **What failed.**
+  - [Two-call](reports/experiments/qwen-v8-two-stage-learnings.md) and
+    [specialist](reports/experiments/qwen-v8-specialist-learnings.md) judging failed
+    development calibration; false objections removed bonuses from valid mathematics.
+    Both judges remain unqualified.
+  - The [initial small-GPU pilot](reports/experiments/exploratory-small-gpu-v1-failure.md)
+    stopped on repetitive, truncated judge JSON before an optimizer update. The
+    [bounded-format repair](reports/amendments/2026-11-16-compact-gpu-judge.md) was published before a fresh pilot.
+  - The [first comparative training attempt](reports/experiments/exploratory-small-gpu-v2-memory-growth.md)
+    accumulated reserved CUDA memory and slowed down. It stopped at a complete checkpoint.
+    A [separate cache-release development diagnostic](reports/amendments/2026-11-16-cuda-cache-diagnostic.md)
+    produced partial update records and stopped before the registered save/resume test.
+- ⏳ **Not yet measured.** The trained reward comparison (H1) and frozen-recipient note transfer (H2) both lack outcomes.
+
+**Current priority:** the [smaller GPU experiment](reports/amendments/2026-11-16-small-qwen-gpu.md)
+uses a 0.8B policy and quantized 2B training judge on GPU. The 4B evaluator runs
+separately. The previous CPU-judge setup is postponed, with its records retained.
+
+**Features.** Locked task manifests with provenance and overlap checks, bounded answer
+verification, frozen local judges with exact evidence extraction and caches,
+correctness-gated rewards, resumable training, independent scoring, OOD and transfer
+tests, paired bootstrap analysis, complete timestamped response logs, a live dashboard,
+and generated tables, figures, paper and explorer ([details](#features-and-repository-map)).
+
+**Technologies.** Python, uv, PyTorch, Unsloth, TRL, Reasoning Gym, Math-Verify, SymPy,
+local llama.cpp servers, Matplotlib and ReportLab ([links and roles](#technologies)).
+
+## The paper in one image
+
+For an X/Twitter post:
+
+![Summary image: the question, the correctness-gated method and the recorded positive, null, negative and pending findings](site/figures/summary-x.png)
+
+### Conference poster
+
+![Conference poster with motivation, hypotheses, novelty, setup, method, results, negative results, limitations and next steps](site/figures/poster.png)
+
+Both images are regenerated from saved records by `bash scripts/run.sh report`
+([readme_assets.py](src/grothendieck_rlvr/readme_assets.py)); each prints the
+exploratory status of the results.
+
+## Architecture
 
 ![Training and evaluation architecture](site/figures/architecture.png)
 
-[Interactive explorer](https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/)
-· [Paper](reports/paper.pdf)
-· [Experiment summary](reports/experiments.md)
-· [Hugging Face collection](https://huggingface.co/collections/BurnyCoder/grothendieck-rlvr-6afa2f0ab898f347b91b71e8)
-· [Full runbook](docs/runbook.md)
+The top row and the bottom-left boxes form the training loop; the bottom-right box is
+the frozen evaluation after training. The same flow as a graph:
+
+```mermaid
+flowchart LR
+  D[Locked task manifests] --> P[Qwen policy: four completions]
+  P --> V[Final-answer verification]
+  V -->|correct| J[Frozen Qwen: one structured assessment]
+  V --> R[Composite reward]
+  J -->|supported theory and novelty| R
+  R --> G[TRL Dr. GRPO: language LoRA updates]
+  G --> P
+  G --> E[Final fixed-budget checkpoint]
+  E --> H[Held-out generation then frozen Qwen 4B scoring]
+  E --> N[Source notes then frozen Qwen recipient]
+  H --> A[Saved records: reports, paper and explorer]
+  N --> A
+```
+
+## Animated walkthrough
+
+![Animated walkthrough of one recorded response: task, policy explanation, verifier, judge rubric, gates and reward](site/figures/walkthrough.gif)
+
+Each frame follows one recorded response through the pipeline. The verifier result,
+the gated theory score T and the reward R are recomputed with the training code
+([`verify_answer`](src/grothendieck_rlvr/verify.py), [`Assessment.quality`](src/grothendieck_rlvr/schema.py),
+[`composite`](src/grothendieck_rlvr/reward.py)). The response is the first accepted
+assessment in recorded order from the repaired pilot of the postponed larger-policy
+setup, the same record as the [judged output example](#a-judged-pilot-output). It is
+not a trained-versus-baseline comparison.
+
+## Results
+
+![Paired final-answer outcomes for the two prompts on the registered primary problems](site/figures/evaluation.png)
+
+Every paired primary-test problem falls in one bar: solved under both prompts, under
+only one, or under neither. Only the two middle bars, the disagreements, move the
+paired difference.
+
+### Eval scores: method, baselines, controls and ablation
+
+This table is generated from saved evaluations. Arm names abbreviate the active
+`exploratory-small-gpu-v2-` prefix. **Pending means unmeasured, not zero.**
+The problem count is the number scored; incomplete counts are not complete
+evaluations. The second table puts the two prompts side by side in each locked
+test stratum. Original qualification-study results and all calibration failures
+remain in the [consolidated report](reports/experiments.md).
+
+<!-- RESULTS:START -->
+
+| Arm | Problems scored | Accuracy | C × theory | C × novelty |
+|---|---|---|---|---|
+| ordinary | 400 | 0.3700 | Pending | Pending |
+| prompted | 400 | 0.3275 | Pending | Pending |
+| correctness-seed42 | Pending | Pending | Pending | Pending |
+| theory-seed42 | Pending | Pending | Pending | Pending |
+| correctness-seed43 | Pending | Pending | Pending | Pending |
+| theory-seed43 | Pending | Pending | Pending | Pending |
+| correctness-seed44 | Pending | Pending | Pending | Pending |
+| theory-seed44 | Pending | Pending | Pending | Pending |
+| shuffled-seed42 | Pending | Pending | Pending | Pending |
+| rubric-seed42 | Pending | Pending | Pending | Pending |
+
+| Locked stratum | Ordinary correct / total | Prompted correct / total |
+|---|---|---|
+| test_fresh | 70/200 | 70/200 |
+| test_hard | 11/100 | 7/100 |
+| test_unseen | 67/100 | 54/100 |
+
+The ordinary prompt passed 148/400 problems (37.00%) and the rising-sea prompt passed 131/400 (32.75%). Prompted minus ordinary accuracy was -4.25 percentage points (paired 95% percentile interval -8.50 to +0.00). Both prompts passed 99 problems, ordinary alone 49, prompted alone 32 and neither 220. Invalid formats accounted for 177 ordinary and 189 prompted answers. The stricter form check retained 148/400 and 131/400 respectively (zero changes for reduced fractions, expanded products and rounded roots in both arms). Its paired difference was -4.25 points (95% interval -8.50 to +0.00). All 400 problems retained their original stratum weights in 10,000 paired resamples. This retrospective prompt contrast is conditional on these strata, one checkpoint and one decoding setup. The primary interval includes zero. Theory and novelty are unmeasured.
+
+exploratory-small-gpu-v2-ordinary: 400/400 unique task outputs saved; mean recorded generation time 11.25 seconds per answer; last saved response 2026-11-16T04:21:45.066423+00:00. exploratory-small-gpu-v2-prompted: 400/400 unique task outputs saved; mean recorded generation time 11.98 seconds per answer; last saved response 2026-11-16T07:43:39.780525+00:00. These receipts verify saved task coverage and configuration, not answer correctness or theory quality. Mean times exclude startup, interrupted attempts and downtime. Sources: reports/generation/.
+
+<!-- RESULTS:END -->
+
+Accuracy measures verified final answers. **C × theory** is correctness multiplied
+by the frozen evaluation judge's supported-theory score; **C × novelty** uses its
+credited novelty component. These are imperfect assessments of explanations.
+
+### Better or worse, in plain language
+
+- **Rising-sea prompt versus ordinary prompt (no training):** the rising-sea prompt
+  solved the same number of fresh instances and fewer harder and unseen-family problems.
+  Overall the interval includes zero, so the records do not establish that the prompt
+  hurts or helps. Per-stratum counts are descriptive; they were not tested separately.
+- **Theory bonus versus correctness-only training, shuffled bonuses and the rubric-only
+  ablation:** not yet measured. We do not yet know whether this reward helps or hurts
+  compared with correctness-only learning, prompting, shuffled rewards or removing quotations.
+- The positive result so far is a working training/resumption pilot; the negative
+  result is unreliable judge calibration. Full uncertainty and unsuccessful attempts
+  are retained in the [reports](reports/experiments.md).
+
+### Training curves and runtime
+
+![Training correctness, training-judge theory, loss and KL for the pilots and the interrupted run](site/figures/training.png)
+
+Batch-mean training correctness and training-judge theory per reward batch (top), and
+loss and KL per optimizer step (bottom), for the pilots and the interrupted run. These
+short, discarded or interrupted runs show execution, not learning; no curve compares arms.
+
+![Interrupted training run: reserved allocator memory and step time over optimizer updates](site/figures/exploratory-small-gpu-v2-memory-growth.png)
+
+In the interrupted comparative run, reserved allocator memory grew with each update while
+allocated tensors stayed flat, and step time rose. This is an association within one run,
+not an isolated causal estimate ([runtime report](reports/experiments/exploratory-small-gpu-v2-memory-growth.md)).
+
+## Concrete inputs and outputs
+
+### Baseline outputs compared with the locked answers
+
+<!-- EXAMPLES:START -->
+
+These are the first 12 task IDs of the locked primary-test archive in sorted order, the display rule the explorer also uses; no row is chosen by its outcome. Reference answers come from the locked manifests in `data/`. ✓ means the frozen verifier accepted the final answer; ✗ gives its status. The verifier checks only the `<final>` answer, not the explanation.
+
+| Task | Family | Stratum | Reference answer | Ordinary answer | Rising-sea answer |
+|---|---|---|---|---|---|
+| test_fresh-00c791a454b02b37ec40 | gcd | test_fresh | `2` | `2` ✓ | `2` ✓ |
+| test_fresh-00e1672ec3053302bd8f | gcd | test_fresh | `1` | `1` ✓ | `1` ✓ |
+| test_fresh-025117895e79e9b969ff | gcd | test_fresh | `3` | `3` ✓ | `3` ✓ |
+| test_fresh-02b0d068830b72b54abc | dice | test_fresh | `27/40` | `1/80` ✗ incorrect | ✗ invalid format |
+| test_fresh-09594689a76d9dfef203 | gcd | test_fresh | `2` | `2` ✓ | ✗ invalid format |
+| test_fresh-09c46853732322601b53 | lcm | test_fresh | `880` | `880` ✓ | `880` ✓ |
+| test_fresh-09c8d8f9b1e5dceba9fe | lcm | test_fresh | `182` | `182` ✓ | `182` ✓ |
+| test_fresh-0adf8b380d103ebca9df | lcm | test_fresh | `58410` | ✗ invalid format | `58410` ✓ |
+| test_fresh-0d03a8cbd4625ea9e722 | dice | test_fresh | `1049/3120` | `1` ✗ incorrect | ✗ invalid format |
+| test_fresh-0e36bf977639a5fcea8c | lcm | test_fresh | `5859` | `5859` ✓ | `5859` ✓ |
+| test_fresh-0e792756fdcda3c2c3bf | polynomial_multiplication | test_fresh | `12*x**4 + 17*x**3 - 40*x**2` | `12x^4 - 18x^3 - 15x^2` ✗ invalid format | `12x^4 + 17x^3 - 40x^2` ✗ invalid format |
+| test_fresh-0eb3569f8fa9963a3971 | polynomial_multiplication | test_fresh | `-8*x**3 - 12*x**2 - 8*x - 12` | `-8x^3 - 12x^2 - 8x - 12` ✗ invalid format | ✗ invalid format |
+
+Ordinary prompt: 7/12 verifier-correct; rising-sea prompt: 7/12. These displayed rows illustrate the outputs; the paired estimate above uses every scored problem.
+
+<details>
+<summary>Complete prompts and responses for the first displayed problem, <code>test_fresh-00c791a454b02b37ec40</code></summary>
+
+**Locked problem**
+
+```text
+Find the Greatest Common Divisor (GCD) of these numbers: 690, 148, 824. Give only the GCD as your final answer.
+```
+
+**Reference answer:** `2`
+
+**Ordinary prompt**: verifier status `correct`
+
+Prompt:
+
+```text
+[system] Solve the mathematical problem and explain your reasoning clearly. End with exactly one <final>...</final> section containing only the requested answer, with nothing after it. Use * for multiplication and ** for powers.
+
+[user] Find the Greatest Common Divisor (GCD) of these numbers: 690, 148, 824. Give only the GCD as your final answer.
+```
+
+Response:
+
+```text
+To find the Greatest Common Divisor (GCD) of the numbers 690, 148, and 824, we can use the Euclidean algorithm or prime factorization. Let's use the Euclidean algorithm for efficiency.
+
+**Step 1: Set up the first pair of numbers.**
+We start with 690 and 148.
+$$ \text{gcd}(690, 148) $$
+
+**Step 2: Perform the division.**
+We divide 690 by 148 to find the remainder.
+$$ 690 \div 148 = 4 \text{ with a remainder of } 122 $$
+$$ 690 = 4 \times 148 + 122 $$
+
+Now, we update the problem to find the GCD of the previous numbers and the remainder.
+$$ \text{gcd}(148, 122) $$
+
+**Step 3: Perform the division again.**
+We divide 148 by 122 to find the remainder.
+$$ 148 \div 122 = 1 \text{ with a remainder of } 26 $$
+$$ 148 = 1 \times 122 + 26 $$
+
+Now, update the problem.
+$$ \text{gcd}(122, 26) $$
+
+**Step 4: Perform the division.**
+We divide 122 by 26 to find the remainder.
+$$ 122 \div 26 = 4 \text{ with a remainder of } 18 $$
+$$ 122 = 4 \times 26 + 18 $$
+
+Now, update the problem.
+$$ \text{gcd}(26, 18) $$
+
+**Step 5: Perform the division.**
+We divide 26 by 18 to find the remainder.
+$$ 26 \div 18 = 1 \text{ with a remainder of } 8 $$
+$$ 26 = 1 \times 18 + 8 $$
+
+Now, update the problem.
+$$ \text{gcd}(18, 8) $$
+
+**Step 6: Perform the division.**
+We divide 18 by 8 to find the remainder.
+$$ 18 \div 8 = 2 \text{ with a remainder of } 2 $$
+$$ 18 = 2 \times 8 + 2 $$
+
+Now, update the problem.
+$$ \text{gcd}(8, 2) $$
+
+**Step 7: Perform the division.**
+We divide 8 by 2 to find the remainder.
+$$ 8 \div 2 = 4 \text{ with a remainder of } 0 $$
+$$ 8 = 4 \times 2 + 0 $$
+
+Since the remainder is 0, the last non-zero remainder is the GCD.
+$$ \text{gcd}(2, 0) = 2 $$
+
+**Alternative Check using Prime Factorization:**
+*   $690 = 10 \times 69 = 2 \times 5 \times 3 \times 23$
+*   $148 = 4 \times 37 = 2^2 \times 37$
+*   $824 = 8 \times 103 = 2^3 \times 103$
+
+The common prime factors are:
+*   $2$ (appears in 690, 148, and 824)
+*   $3$ (appears in 690, but not in 148 or 824)
+*   $5$ (appears in 690, but not in 148 or 824)
+*   $23$ (appears in 690, but not in 148 or 824)
+*   $37$ (appears in 148, but not in 690 or 824)
+*   $103$ (appears in 824, but not in 690 or 148)
+
+The only common prime factor is 2.
+Therefore, the GCD is 2.
+
+<final>2</final>
+
+```
+
+**Rising-sea prompt**: verifier status `correct`
+
+Prompt:
+
+```text
+[system] Solve the mathematical problem and explain your reasoning clearly. Develop a useful, justified general framework, show how the problem follows from it, and demonstrate a reusable consequence. Seek valid, nonstandard concepts, invariants or connections, including a distant mathematical setting when it helps. Justify the construction and its boundaries; novelty claims alone are insufficient. End with exactly one <final>...</final> section containing only the requested answer, with nothing after it. Use * for multiplication and ** for powers.
+
+[user] Find the Greatest Common Divisor (GCD) of these numbers: 690, 148, 824. Give only the GCD as your final answer.
+```
+
+Response:
+
+```text
+To find the Greatest Common Divisor (GCD) of the numbers 690, 148, and 824, we can use the Euclidean algorithm or prime factorization. Here, we will use the Euclidean algorithm for clarity and efficiency.
+
+### Step 1: Set up the Euclidean Algorithm
+We start with the two largest numbers and repeatedly apply the algorithm: $a \pmod b = a - k \cdot b$, where $k$ is the largest integer such that $k \cdot b \le a$.
+
+Let $a = 824$ and $b = 690$.
+Calculate $824 \pmod{690}$:
+$$824 = 1 \times 690 + 134$$
+So, $824 \equiv 134 \pmod{690}$.
+
+Now, let $a = 134$ and $b = 690$.
+Calculate $134 \pmod{690}$:
+$$134 = 0 \times 690 + 134$$
+So, $134 \equiv 134 \pmod{690}$.
+
+Now, let $a = 134$ and $b = 690$.
+Calculate $134 \pmod{690}$:
+$$134 = 0 \times 690 + 134$$
+So, $134 \equiv 134 \pmod{690}$.
+
+Since the remainder is 134, the GCD is 134.
+
+### Step 2: Verification using Prime Factorization
+Let's verify this result by finding the prime factorization of each number.
+
+1.  **690**:
+    *   $690 = 10 \times 69 = 2 \times 5 \times 3 \times 23$.
+    *   Prime factors: $2, 3, 5, 23$.
+
+2.  **148**:
+    *   $148 = 2 \times 74 = 2^2 \times 37$.
+    *   Prime factors: $2, 37$.
+
+3.  **824**:
+    *   $824 = 8 \times 103 = 2^3 \times 103$.
+    *   Prime factors: $2, 103$.
+
+### Step 3: Determine the GCD
+The GCD of a set of numbers is the product of the lowest power of each prime factor present in all of them.
+
+*   **Prime 2**:
+    *   Present in 690 ($2^1$), 148 ($2^2$), and 824 ($2^3$).
+    *   Lowest power is $2^1$.
+
+*   **Prime 3**:
+    *   Present in 690 ($3^1$), but not in 148 or 824.
+    *   Lowest power is $3^0 = 1$.
+
+*   **Prime 5**:
+    *   Present in 690 ($5^1$), but not in 148 or 824.
+    *   Lowest power is $5^0 = 1$.
+
+*   **Prime 23**:
+    *   Present in 690 ($23^1$), but not in 148 or 824.
+    *   Lowest power is $23^0 = 1$.
+
+*   **Prime 37**:
+    *   Present in 148 ($37^1$), but not in 690 or 824.
+    *   Lowest power is $37^0 = 1$.
+
+*   **Prime 103**:
+    *   Present in 824 ($103^1$), but not in 690 or 148.
+    *   Lowest power is $103^0 = 1$.
+
+The GCD is the product of these lowest powers:
+$$ \text{GCD} = 2^1 \times 3^0 \times 5^0 \times 23^0 \times 37^0 \times 103^0 = 2 $$
+
+Wait, let me re-check my factorization of 690.
+$690 = 10 \times 69 = 2 \times 5 \times 3 \times 23$.
+Let me re-check my factorization of 148.
+$148 = 2 \times 74 = 2^2 \times 37$.
+Let me re-check my factorization of 824.
+$824 = 8 \times 103 = 2^3 \times 103$.
+
+Let's re-calculate the GCD carefully.
+Factors of 690: $2, 3, 5, 23$.
+Factors of 148: $2, 37$.
+Factors of 824: $2, 103$.
+
+The common factors are:
+- 2 (from 690, 148, 824)
+- 3 (from 690, but not in others)
+- 5 (from 690, but not in others)
+- 23 (from 690, but not in others)
+- 37 (from 148, but not in others)
+- 103 (from 824, but not in others)
+
+The only common prime factor is 2.
+Therefore, the GCD is $2^1 = 2$.
+
+Let me double check the arithmetic.
+$690 / 2 = 345$.
+$148 / 2 = 74$.
+$824 / 2 = 412$.
+$345 / 2 = 172.5$ (Not divisible).
+$74 / 2 = 37$.
+$412 / 2 = 206$.
+$345$ is not divisible by 37 ($37 \times 9 = 333$, $345-333=12$).
+$206$ is not divisible by 37 ($37 \times 5 = 185$, $206-185=21$).
+
+So the GCD is indeed 2.
+
+### Conclusion
+The Greatest Common Divisor of 690, 148, and 824 is 2.
+
+<final>2</final>
+
+```
+
+</details>
+
+<!-- EXAMPLES:END -->
+
+Some answers marked invalid format equal the reference mathematically but use notation
+the prompt forbids, such as `^` instead of `**`. The frozen verifier enforces the
+prompt's answer grammar; the [audit](reports/reviews/2026-11-26-scientific-audit.md)
+documents this limitation. Theory scores for these outputs are pending.
+
+### A judged pilot output
+
+![Saved pilot response excerpt beside its unqualified judge assessment](site/figures/judge-example.png)
+
+This figure uses the **first accepted assessment in recorded order** from the
+[repaired pilot log](reports/development/exploratory-single-pilot-step1.jsonl).
+The shortened display is labeled; full responses and evidence remain in the log.
+It illustrates the postponed 2B-policy/9B-judge setup, not the new smaller GPU
+experiment or a trained-versus-baseline comparison.
+
+The [judge inspector](https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/#judging)
+shows recorded candidates, reference approaches, scores, evidence and objections,
+including failed attempts. The [output comparison view](https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/#examples)
+displays evaluated method, baseline, control and ablation outputs when available.
+Examples use stable task ordering, not selection for high scores. Comparative
+output slots remain empty until actual evaluations are saved.
+
+## In plain language
+
+We want a small AI model to solve math problems the way Grothendieck worked: not only
+reaching the answer, but building a general idea that makes the answer obvious. A
+program checks each final answer. Only when the answer is right does a second AI model,
+which never changes, grade the explanation for real structure and justified new ideas.
+The learning model gets one point for a right answer and up to half a point more for a
+good explanation; a wrong answer gets nothing, however impressive it sounds. So far the
+training code runs, saves and resumes correctly, but the grading models failed our
+reliability checks and the main training comparison has not finished. Simply asking the
+untrained model to explain in this style made it solve slightly fewer problems, by an
+amount that could be chance.
+
+## For experts
+
+The policy (Qwen3.5-0.8B, BF16, language-only LoRA) is trained with TRL GRPO using
+`loss_type="dr_grpo"` and `scale_rewards=False`, so advantages are group-mean-centered
+without per-group standard-deviation scaling, plus a separate positive KL penalty.
+The reward is r = C(1 + 0.5T). C ∈ {0, 1} comes from a bounded verifier applied to a single
+terminal `<final>` span. T ∈ [0, 1] is a weighted mean of six 0–4 rubric scores from a frozen
+Qwen3.5-2B Q4_K_M judge served by llama.cpp with a bounded compact output format and
+passage-ID evidence. T is zero unless the declared validity is `supported`, and novelty
+credit is capped by deterministic eligibility gates. The primary endpoint is mean C × T
+from a separate frozen Qwen3.5-4B Q4_K_M evaluator on the locked primary test set, with paired,
+stratum-preserving bootstrap intervals, matched seeds and an accuracy noninferiority
+margin. Secondary analyses cover an additional OOD suite and frozen-recipient transfer
+with source-clustered resampling. Development calibration failed, so this
+unqualified-judge track is exploratory; exact settings are in
+[Models and training configuration](#models-and-training-configuration).
+
+## Glossary
+
+| Term | In plain language | Expert definition |
+|---|---|---|
+| RLVR | Learning from answers a program can check | Reinforcement learning with verifiable rewards: the reward comes from a programmatic checker, not a learned reward model ([Tülu 3](https://arxiv.org/abs/2411.15124)). |
+| GRPO | Try a problem several times and push the model toward the attempts that beat the group average | Group Relative Policy Optimization: a policy-gradient method whose advantage is a completion's reward relative to the other completions for the same prompt, without a value network ([DeepSeekMath](https://arxiv.org/abs/2402.03300)). |
+| Dr. GRPO | A corrected GRPO that does not favor long answers or rescale easy and hard groups | GRPO variant without per-response length normalization or per-group standard-deviation scaling ([Liu et al.](https://arxiv.org/html/2503.20783v2)); here `loss_type="dr_grpo"`, `scale_rewards=False`. |
+| LoRA / adapter | A small add-on that is trained instead of the whole model | Low-rank update matrices added to frozen weight matrices; only the low-rank factors are trained ([Hu et al.](https://arxiv.org/abs/2106.09685)). |
+| LLM-as-a-judge | Another AI model grades the answer | A language model scores outputs against instructions or a rubric; known biases include position, verbosity and self-preference ([Zheng et al.](https://arxiv.org/abs/2306.05685)). |
+| Rubric reward | Grading with a fixed checklist | Reward computed from scores on predefined, weighted criteria ([Rubrics as Rewards](https://arxiv.org/html/2507.17746v1)). |
+| Correctness gate | No bonus unless the final answer is right | The multiplicative C in R = C × (1 + 0.5T): incorrect or malformed answers earn zero whatever T is. |
+| Rising sea | Solving a problem by building theory until the problem dissolves | Grothendieck's metaphor for structural generalization, as discussed by [McLarty](https://ncatlab.org/nlab/files/McLartyRisingSea.pdf). |
+| Frozen model | A model whose weights never change | Parameters fixed; used only for inference (judges, evaluator, transfer recipient). |
+| GGUF, Q4_K_M | A compressed model file | llama.cpp's model file format; Q4_K_M is a mixed "k-quant" preset that stores most weights in about 4 bits ([llama.cpp](https://github.com/ggml-org/llama.cpp)). |
+| KL penalty | A brake that keeps the model close to where it started | A penalty on the KL divergence between the trained policy and its reference policy, weighted by β ([TRL GRPO](https://huggingface.co/docs/trl/grpo_trainer)). |
+| OOD | Problems unlike the training ones | Out-of-distribution relative to the project's training families; absence from model pretraining is not claimed. |
+| Stratum | A subgroup of the test problems | A locked test split (fresh, harder, unseen families) whose weight is preserved when resampling. |
+| Paired bootstrap, percentile interval | Re-draw the same problems many times to see how much a difference could change by chance | Resample problems with replacement within strata, recompute the paired difference each time and report the 2.5th and 97.5th percentiles ([Koehn](https://aclanthology.org/W04-3250/)). |
+| Noninferiority | Not meaningfully worse | The accuracy difference's interval must stay above a prespecified margin. |
+| Preregistration, amendment | Writing the plan down before seeing results; dated changes to it | Hypotheses, metric and analysis fixed before outcomes ([preregistration](reports/preregistration.md)); later changes are dated [amendments](reports/amendments/). |
+| Calibration (judge qualification) | Testing the grader on cases with known expected verdicts | Development suites of constructed preferred/dispreferred and false-theory cases with fixed pass thresholds. |
+| Proxy optimization (reward hacking) | Learning to please the grader instead of improving | Optimizing an imperfect reward so its score rises while the intended quality does not ([Gao, Schulman and Hilton](https://proceedings.mlr.press/v202/gao23h.html)). |
+| Checkpoint, resume | Saving progress so training can continue after an interruption | Adapter, optimizer, scheduler, RNG, data position and judge-cache state saved at optimizer boundaries. |
+| C × theory | An explanation score that counts only for right answers | Mean over problems of correctness times the frozen evaluator's supported-theory score; the primary metric. |
 
 ## Current experiment and evidence
 
@@ -82,78 +570,9 @@ scores remain unchanged. The active profile is
 [`exploratory-small-gpu-v2`](configs/exploratory-single-judge.json). Its compact
 assessment format bounds rationales and evidence lists; all scoring rules stay fixed.
 
-### Results: method, baselines, controls and ablation
-
-This table is generated from saved evaluations. Arm names abbreviate the active
-`exploratory-small-gpu-v2-` prefix. **Pending means unmeasured, not zero.**
-The problem count is the number scored; incomplete counts are not complete
-evaluations. Original qualification-study results and all calibration failures
-remain in the [consolidated report](reports/experiments.md).
-
-<!-- RESULTS:START -->
-
-| Arm | Problems scored | Accuracy | C × theory | C × novelty |
-|---|---|---|---|---|
-| ordinary | 400 | 0.3700 | Pending | Pending |
-| prompted | 400 | 0.3275 | Pending | Pending |
-| correctness-seed42 | Pending | Pending | Pending | Pending |
-| theory-seed42 | Pending | Pending | Pending | Pending |
-| correctness-seed43 | Pending | Pending | Pending | Pending |
-| theory-seed43 | Pending | Pending | Pending | Pending |
-| correctness-seed44 | Pending | Pending | Pending | Pending |
-| theory-seed44 | Pending | Pending | Pending | Pending |
-| shuffled-seed42 | Pending | Pending | Pending | Pending |
-| rubric-seed42 | Pending | Pending | Pending | Pending |
-
-The ordinary prompt passed 148/400 problems (37.00%) and the rising-sea prompt passed 131/400 (32.75%). Prompted minus ordinary accuracy was -4.25 percentage points (paired 95% percentile interval -8.50 to +0.00). Both prompts passed 99 problems, ordinary alone 49, prompted alone 32 and neither 220. Invalid formats accounted for 177 ordinary and 189 prompted answers. The stricter form check retained 148/400 and 131/400 respectively (zero changes for reduced fractions, expanded products and rounded roots in both arms). Its paired difference was -4.25 points (95% interval -8.50 to +0.00). All 400 problems retained their original stratum weights in 10,000 paired resamples. This retrospective prompt contrast is conditional on these strata, one checkpoint and one decoding setup. The primary interval includes zero. Theory and novelty are unmeasured.
-
-exploratory-small-gpu-v2-ordinary: 400/400 unique task outputs saved; mean recorded generation time 11.25 seconds per answer; last saved response 2026-11-16T04:21:45.066423+00:00. exploratory-small-gpu-v2-prompted: 400/400 unique task outputs saved; mean recorded generation time 11.98 seconds per answer; last saved response 2026-11-16T07:43:39.780525+00:00. These receipts verify saved task coverage and configuration, not answer correctness or theory quality. Mean times exclude startup, interrupted attempts and downtime. Sources: reports/generation/.
-
-<!-- RESULTS:END -->
-
-Accuracy measures verified final answers. **C × theory** is correctness multiplied
-by the frozen evaluation judge's supported-theory score; **C × novelty** uses its
-credited novelty component. These are imperfect assessments of explanations.
-In plain language, we do not yet know whether this reward helps or hurts compared
-with correctness-only learning, prompting, shuffled rewards or removing quotations.
-The positive result so far is a working training/resumption pilot; the negative
-result is unreliable judge calibration. Full uncertainty and unsuccessful attempts
-are retained in the [reports](reports/experiments.md).
-
-### Inspect an actual output
-
-![Saved pilot response excerpt beside its unqualified judge assessment](site/figures/judge-example.png)
-
-This figure uses the **first accepted assessment in recorded order** from the
-[repaired pilot log](reports/development/exploratory-single-pilot-step1.jsonl).
-The shortened display is labeled; full responses and evidence remain in the log.
-It illustrates the postponed 2B-policy/9B-judge setup, not the new smaller GPU
-experiment or a trained-versus-baseline comparison.
-
-The [judge inspector](https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/#judging)
-shows recorded candidates, reference approaches, scores, evidence and objections,
-including failed attempts. The [output comparison view](https://burnycoder.github.io/grothendieck-reinforcement-learning-with-llm-as-a-judge-reward-in-grpo-rlvr/#examples)
-displays evaluated method, baseline, control and ablation outputs when available.
-Examples use stable task ordering, not selection for high scores. Comparative
-output slots remain empty until actual evaluations are saved.
-
 ## How the method works
 
-```mermaid
-flowchart LR
-  D[Locked task manifests] --> P[Qwen policy: four completions]
-  P --> V[Final-answer verification]
-  V -->|correct| J[Frozen Qwen: one structured assessment]
-  V --> R[Composite reward]
-  J -->|supported theory and novelty| R
-  R --> G[TRL Dr. GRPO: language LoRA updates]
-  G --> P
-  G --> E[Final fixed-budget checkpoint]
-  E --> H[Held-out generation then frozen Qwen 4B scoring]
-  E --> N[Source notes then frozen Qwen recipient]
-  H --> A[Saved records: reports, paper and explorer]
-  N --> A
-```
+The [architecture diagram](#architecture) shows this flow.
 
 1. **Prepare:** generate and lock tasks, answers, families, seeds, parameters and
    provenance; check canonicalized problems for overlap between splits.
@@ -298,62 +717,15 @@ proxy optimization. Do not tune on held-out outcomes or extend sampling to obtai
 significance. See the [research review](reports/state-of-the-art-review.md) for
 prior work and limitations.
 
-### Model execution order
+### Run matrix
 
-This is the current [exploratory execution plan](reports/plan.md), including the
-GPU model transitions. **At this documentation milestone, the previous baseline
-and its queue remain postponed. The smaller setup passed its maximum-length
-backward check and, after the published compact-output repair, its save/resume
-check with the 2B judge loaded. Ordinary and prompted primary generation are complete.** The saved
-pilot adapters are retained as execution evidence and excluded from comparisons.
-The feasibility evidence is published; follow this sequence from the unmodified base.
-The first theory-bonus attempt subsequently stopped on allocator-cache growth.
-Complete the registered runtime diagnostic before activating amended comparative
-training; preserve the interrupted run and start comparative adapters fresh.
-Live progress belongs in the dashboard and timestamped logs; this publication
-snapshot is not a liveness check. CLI commands execute individual phases.
-
-1. **Ordinary baseline:** load the unmodified Qwen policy on the GPU and generate
-   the 400 primary-test answers with the ordinary solve-and-explain prompt. No
-   weights change and neither judge is needed. Save each answer for later scoring.
-2. **Prompted baseline:** use the same base weights, problems and decoding settings,
-   adding the rising-sea instruction to develop justified frameworks, reusable
-   consequences and valid nonstandard connections. The comparison measures
-   prompting alone. Start after confirming all ordinary baseline answers were saved.
-3. **Theory-bonus training, seed 42:** load a fresh policy adapter on the GPU and
-   start frozen quantized Qwen3.5-2B on the same GPU. Sample four completions per training prompt,
-   verify final answers, judge only correct responses, aggregate the composite
-   reward in code and perform GRPO updates. The judge uses the quoted rubric and
-   fixed conventional references. Calls are sequential: one accepted assessment
-   per correct solution, with exact cache reuse and at most three attempts for
-   contract/transport failures. Valid unfavorable judgments are never rerolled.
-4. **Correctness-only training, seed 42:** restart from the original base with a
-   fresh adapter. Use the same training prompts, task order and budgets, but
-   reward only verified correctness; no LLM judge is called. Both training arms
-   use ordinary policy prompts, so the theory arm's additional incentive comes
-   from its reward. Save and publish each completed training milestone.
-5. **Frozen comparison generation:** load the ordinary base, prompted base,
-   theory-seed42 adapter and correctness-seed42 adapter separately. Reuse saved
-   baseline outputs and generate missing primary outputs, each configuration's
-   200 OOD answers, and reusable notes on the 100 isolated transfer sources.
-   Source-note prompts contain no target problems or target answers. No weights
-   change; the 4B evaluator stays unloaded during policy generation.
-6. **Independent scoring:** unload the policy, stop the Qwen judge and load frozen
-   Qwen3.5-4B fully on GPU. Verify each saved primary/OOD final answer before
-   judging correct responses with the frozen single-call rubric. The evaluator does not
-   receive Qwen's scores. Compute accuracy, correctness-weighted theory/novelty,
-   response lengths and the registered uncertainty estimates; publish the results.
-7. **Frozen-recipient transfer:** unload the evaluator and reload the original 0.8B Qwen base
-   without an adapter. Solve four fresh targets per source with no notes, related
-   notes, or unrelated notes matched in token length, including baseline-generated
-   notes. The note limit is 1,024 tokens. Verify recipient answers without an LLM
-   judge or training updates. Freeze the source-run list before this phase;
-   extending it later requires a separate amended transfer identity.
-8. **Remaining seeds and controls:** continue through the training order below
-   after the initial seed-42 comparisons. Generate and independently evaluate
-   each resulting checkpoint, publishing each milestone. The shuffled control
-   permutes bonuses among correct completions within a reward batch. The
-   rubric-only control keeps the rubric while removing quotations and persona.
+The current [exploratory execution plan](reports/plan.md) generates the ordinary and
+prompted baselines from the unmodified base, then trains each arm from that base,
+generates frozen outputs, scores them with the separately loaded 4B evaluator and
+runs frozen-recipient transfer. The step-by-step order with its GPU model transitions
+and status, and the postponed sequence (the saved larger setup, then 10B+ → 100B+ → 1T+
+model scales and the Qwen3-1.7B FP8 legacy fallback), are in
+[docs/execution-order.md](docs/execution-order.md).
 
 These are **eight separate Qwen3.5-0.8B LoRA training runs**, executed one at a
 time. Each uses the shared settings above and starts from the unmodified base;
@@ -377,30 +749,26 @@ verification and logging still use CPU. Neither judge
 receives gradient updates. The current judges remain unqualified, so all of these
 results remain exploratory; the original audit gates and failed results are preserved.
 
-### Postponed model sequence
+## What happens when you run it
 
-After the current small-model comparisons, the intended progression is to revisit
-the saved larger setup, then investigate **10B+ → 100B+ → 1T+** model scales.
-These phases are deferred; exact checkpoints, quantization and hardware for the
-larger scales have not been selected. Vary policy and judge size separately where
-feasible, using Qwen/Gemma models and local inference.
+Large artifacts live under `$GROTH_ROOT` (default `/mnt/d/AI/grothendieck-rlvr`);
+publications live in the repository.
 
-| Deferred stage | Policy to train or infer | Frozen judges and execution |
-|---|---|---|
-| Revisit the saved larger setup | Qwen3.5-2B, BF16 language LoRA; unmodified base for baselines and recipient transfer | Qwen3.5-9B Q4_K_M training judge; Gemma 4 12B UD-Q4_K_XL evaluator |
-| Larger-scale studies | Candidate Qwen/Gemma policies at 10B+, then 100B+, then 1T+; checkpoints and training configurations unselected | Candidate larger judges, chosen separately from policy size; quantization, hardware and feasibility to be specified |
-| Advanced research | Models to be selected under separate protocols | Agentic RL, Lean and more explicit programmatic rewards; details in the [deferred roadmap](docs/future-research.md) |
+| Command (`bash scripts/run.sh …`) | Reads | Does | Writes |
+|---|---|---|---|
+| `doctor` | Installed packages, `nvidia-smi` | Records versions and GPU without running inference | [reports/environment.json](reports/environment.json) |
+| `prepare`, `prepare-ood` | Pinned generators, [configs/study.json](configs/study.json) | Generates tasks, rejects overlaps, locks manifests | [data/](data/) |
+| `download`, `hash-models` | [Model lock](configs/models.lock.json) | Fetches frozen model files and hashes them | `$GROTH_ROOT/models/`, [artifact lock](configs/artifacts.lock.json) |
+| `serve --role …` | Judge runtime, GGUF file | Starts a local llama.cpp judge server | `$GROTH_ROOT/services/` |
+| `generate` | Locked tasks, base model, optional adapter | One greedy answer per task, resumable by task ID | `$GROTH_ROOT/evaluations/<run>/` |
+| `train` | Training tasks, judge server (theory arms) | Verifies, judges, rewards and updates LoRA; streams prompts and responses | `$GROTH_ROOT/runs/<run>/` (checkpoints, `events.jsonl`, `metrics.jsonl`) |
+| `evaluate` | Saved generations, evaluator server | Verifies and judges saved answers | `$GROTH_ROOT/evaluations/<run>/` scores |
+| `transfer` | Source notes, transfer targets | Frozen recipient solves targets under note conditions | `$GROTH_ROOT/transfer/` |
+| `report` | All saved records | Recomputes every table, figure, README block, paper and snapshot | [reports/](reports/), [site/](site/), README blocks |
+| `dashboard` | Run metrics and judge progress | Serves live training metrics | [local page](http://127.0.0.1:8765) |
 
-The [saved larger-model configuration](configs/history/exploratory-single-v2/models.lock.json)
-used the 9B training judge on CPU and Gemma evaluation with partial GPU offload,
-loaded separately from the policy. Reassess placement and throughput before
-resuming that setup; these are not the current GPU judges. Its
-[runtime configuration](configs/history/exploratory-single-v2/judge-runtime.json)
-and prior outcomes remain archived.
-
-**Qwen3-1.7B FP8 is a legacy fallback only.** It remains in the model lock for
-reproducibility, is not selected or scheduled, and requires a dated feasibility
-amendment before use. The smaller Qwen3.5 experiment has no automatic model switch.
+Judge requests, responses and failures stream to timestamped logs in `$GROTH_ROOT/logs/`
+and each run's `events.jsonl`.
 
 ## Install and run
 
@@ -512,7 +880,9 @@ Generate all source notes with `--split transfer_source`, then run
 [full workflow](docs/runbook.md#exploratory-single-call-continuation) covers matched
 seeds, controls, note conditions, recovery and publication. All reported numbers,
 tables, figures and the PDF regenerate with **`bash scripts/run.sh report`** from
-saved artifacts; the README's generated result block should not be edited by hand.
+saved artifacts; the README's generated result and example blocks should not be edited by hand.
+The [offline audit reproduction](docs/runbook.md#reproducing-the-scientific-audit-offline)
+rebuilds the scored baseline answers and publications on CPU from the public inputs.
 
 ## Features and repository map
 
@@ -524,7 +894,25 @@ saved artifacts; the README's generated result block should not be edited by han
 | Correctness-gated rewards and resumable Unsloth/TRL training | [reward.py](src/grothendieck_rlvr/reward.py), [training.py](src/grothendieck_rlvr/training.py) |
 | Independent scoring, OOD tests and recipient transfer | [evaluation.py](src/grothendieck_rlvr/evaluation.py), [OOD protocol](docs/novelty-and-ood.md) |
 | Paired analysis, Matplotlib figures and ReportLab paper | [analysis.py](src/grothendieck_rlvr/analysis.py), [reporting.py](src/grothendieck_rlvr/reporting.py) |
+| README summary image, poster, walkthrough GIF and output examples | [readme_assets.py](src/grothendieck_rlvr/readme_assets.py) |
+| Offline CPU reproduction of the scientific audit | [scientific_audit.py](src/grothendieck_rlvr/scientific_audit.py), [check_scientific_reproduction.py](scripts/check_scientific_reproduction.py) |
 | One CLI, local dashboard and published interactive explorer | [cli.py](src/grothendieck_rlvr/cli.py), [dashboard.py](src/grothendieck_rlvr/dashboard.py), [site](site/) |
+
+## Technologies
+
+| Technology | Role here |
+|---|---|
+| [Python](https://www.python.org/) 3.12 and [uv](https://docs.astral.sh/uv/) | Runtime and locked dependency management (`uv.lock`) |
+| [PyTorch](https://pytorch.org/), [Transformers](https://huggingface.co/docs/transformers), [PEFT](https://huggingface.co/docs/peft) | Policy model and LoRA adapters |
+| [Unsloth](https://unsloth.ai/docs/models/qwen3.5/fine-tune) and [TRL](https://huggingface.co/docs/trl/grpo_trainer) | Qwen3.5 loading and Dr. GRPO training |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Local servers for the frozen GGUF judges |
+| [Reasoning Gym](https://github.com/open-thought/reasoning-gym) | Pinned task generators |
+| [Math-Verify](https://github.com/huggingface/Math-Verify) and [SymPy](https://www.sympy.org/) | Final-answer verification |
+| [Pydantic](https://docs.pydantic.dev/) | Typed task, verification and assessment records |
+| [Matplotlib](https://matplotlib.org/), [Pillow](https://python-pillow.org/), [ReportLab](https://www.reportlab.com/) | Figures, animated GIF and PDF paper |
+| [Hugging Face Hub](https://huggingface.co/docs/huggingface_hub) | Model downloads and the published dataset and collection |
+| [GitHub Pages](https://pages.github.com/) | Interactive explorer |
+| [pytest](https://docs.pytest.org/) | Test suite |
 
 ## Next steps
 
@@ -580,6 +968,8 @@ Start with the [literature review](reports/literature-review.md),
 [individual experiment reports](reports/experiments/) and [paper](reports/paper.pdf).
 Detailed unsuccessful judge protocols are documented in
 [decomposed judging](docs/decomposed-judges.md), rather than repeated in this overview.
+The step-by-step execution order and postponed model sequence are in
+[docs/execution-order.md](docs/execution-order.md).
 
 Project code is [Apache-2.0](LICENSE). Upstream libraries, model artifacts and
 historical quotations retain their own terms and attribution; see [NOTICE](NOTICE).
